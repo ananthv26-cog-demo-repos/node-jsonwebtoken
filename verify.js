@@ -54,6 +54,10 @@ module.exports = function (jwtString, secretOrPublicKey, options, callback) {
     return done(new JsonWebTokenError('allowInvalidAsymmetricKeyTypes must be a boolean'));
   }
 
+  if (options.clockTolerance !== undefined && typeof options.clockTolerance !== 'number') {
+    return done(new JsonWebTokenError('clockTolerance must be a number'));
+  }
+
   const clockTimestamp = options.clockTimestamp || Math.floor(Date.now() / 1000);
 
   if (!jwtString){

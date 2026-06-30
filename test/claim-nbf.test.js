@@ -144,6 +144,41 @@ describe('not before', function() {
     })
   });
 
+  describe('`jwt.verify` "clockTolerance" option validation (nbf path)', function () {
+    [
+      true,
+      false,
+      'string',
+      '30',
+      '',
+      '0',
+      [],
+      ['foo'],
+      {},
+      {foo: 'bar'},
+    ].forEach((clockTolerance) => {
+      it(`should error with value ${util.inspect(clockTolerance)}`, function (done) {
+        const token = jwt.sign({foo: 'bar'}, 'secret', {algorithm: 'HS256'});
+        testUtils.verifyJWTHelper(token, 'secret', {clockTolerance}, (err) => {
+          testUtils.asyncCheck(done, () => {
+            expect(err).to.be.instanceOf(jwt.JsonWebTokenError);
+            expect(err).to.have.property('message', 'clockTolerance must be a number');
+          });
+        });
+      });
+    });
+
+    it('should accept a valid numeric clockTolerance', function (done) {
+      const token = jwt.sign({foo: 'bar'}, 'secret', {algorithm: 'HS256'});
+      testUtils.verifyJWTHelper(token, 'secret', {clockTolerance: 10}, (err, decoded) => {
+        testUtils.asyncCheck(done, () => {
+          expect(err).to.be.null;
+          expect(decoded).to.have.property('foo', 'bar');
+        });
+      });
+    });
+  });
+
   describe('when signing and verifying a token with "notBefore" option', function () {
     let fakeClock;
     beforeEach(function () {

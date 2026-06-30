@@ -144,6 +144,51 @@ describe('expires', function() {
     })
   });
 
+  describe('`jwt.verify` "clockTolerance" option validation', function () {
+    [
+      true,
+      false,
+      'string',
+      '30',
+      '',
+      '0',
+      [],
+      ['foo'],
+      {},
+      {foo: 'bar'},
+    ].forEach((clockTolerance) => {
+      it(`should error with value ${util.inspect(clockTolerance)}`, function (done) {
+        const token = jwt.sign({foo: 'bar'}, 'secret', {algorithm: 'HS256'});
+        testUtils.verifyJWTHelper(token, 'secret', {clockTolerance}, (err) => {
+          testUtils.asyncCheck(done, () => {
+            expect(err).to.be.instanceOf(jwt.JsonWebTokenError);
+            expect(err).to.have.property('message', 'clockTolerance must be a number');
+          });
+        });
+      });
+    });
+
+    it('should accept a valid numeric clockTolerance', function (done) {
+      const token = jwt.sign({foo: 'bar'}, 'secret', {algorithm: 'HS256'});
+      testUtils.verifyJWTHelper(token, 'secret', {clockTolerance: 10}, (err, decoded) => {
+        testUtils.asyncCheck(done, () => {
+          expect(err).to.be.null;
+          expect(decoded).to.have.property('foo', 'bar');
+        });
+      });
+    });
+
+    it('should reject an expired token when clockTolerance is a string (issue #606)', function (done) {
+      const token = jwt.sign({foo: 'bar'}, 'secret', {algorithm: 'HS256', expiresIn: -10});
+      testUtils.verifyJWTHelper(token, 'secret', {clockTolerance: '30'}, (err) => {
+        testUtils.asyncCheck(done, () => {
+          expect(err).to.be.instanceOf(jwt.JsonWebTokenError);
+          expect(err).to.have.property('message', 'clockTolerance must be a number');
+        });
+      });
+    });
+  });
+
   describe('when signing and verifying a token with expires option', function () {
     let fakeClock;
     beforeEach(function() {
